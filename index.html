@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bio-Karten">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<script>try{var t=JSON.parse(localStorage.getItem("bio-dna-ton-v1")||"{}");document.documentElement.dataset.look=(t.inv&&t.look)||"dunkel"}catch(e){document.documentElement.dataset.look="dunkel"}</script>
+<title>Bio-Karten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, klar, nichts lenkt vom Lernen ab
+   IDEA: ein gutes Notizbuch aus Papier: nur Tinte und Weiß
+   PICTURE: die Karte selbst, groß und frei stehend
+   COLOUR and TYPE: nur Schwarz, Weiß und Grau; Inter Tight + Inter; dünne Linien, viel Luft
+   LAYOUT: iPad mit Seitenleiste wie eine native App; iPhone eine Spalte, Bewertung unten fest */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#0a0a0a,#f5f5f5);--mid:light-dark(#8a8a8a,#8c8c8c);--faint:light-dark(#e8e8e8,#262626);--soft:light-dark(#f6f6f6,#111111);--inv:light-dark(#ffffff,#000000);--red:var(--ink);--blue:var(--mid);--green:var(--ink)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.55 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.q,.iq,.big{font-family:"Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,.scene:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;border-right:1px solid var(--faint);padding:max(28px,env(safe-area-inset-top)) 20px 24px max(22px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:22px}
+.brand h1{margin:0;font-size:28px;font-weight:700;line-height:1.05}
+.brand p{margin:4px 0 0;color:var(--mid);font-size:14px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;padding:3px;border-radius:12px;background:var(--soft)}
+.tabs button{min-height:38px;border:0;border-radius:9px;background:none;font-size:14px;font-weight:500;color:var(--mid)}
+.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--faint)}
+.sh{margin:0 0 -14px 10px;font-size:13px;font-weight:500;color:var(--mid);font-family:Inter,sans-serif;letter-spacing:0}
+.decks{display:flex;flex-direction:column;gap:2px}
+.decks button{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:46px;padding:0 12px;border:0;border-radius:10px;background:none;text-align:left;font-size:15px;font-weight:500}
+.decks button:hover{background:var(--soft)}
+.decks button[aria-pressed=true]{background:var(--ink);color:var(--inv)}
+.ct{font-size:13px;color:var(--mid);font-variant-numeric:tabular-nums}
+.decks button[aria-pressed=true] .ct{color:inherit;opacity:.6}
+.pl{position:absolute;left:12px;right:12px;bottom:6px;height:1.5px;background:linear-gradient(currentColor,currentColor) 0/var(--p) 100% no-repeat;opacity:.35}
+.sound{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.pill{min-height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:12px;border:1px solid var(--faint);background:none;font-size:14px;font-weight:500;text-align:left}
+.pill svg{flex:none}
+#auto[aria-pressed=true]{background:var(--ink);color:var(--inv);border-color:var(--ink)}
+#setBtn[aria-expanded=true]{border-color:var(--ink)}
+.panel{border:1px solid var(--faint);border-radius:14px;padding:14px}
+.panel h3{margin:0 0 10px;font-size:14px;font-weight:600;font-family:Inter,sans-serif;letter-spacing:0}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;border-radius:10px;background:var(--soft)}
+.seg button{min-height:36px;border:0;border-radius:8px;background:none;font-size:13px;font-weight:500;color:var(--mid)}
+.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 0 0 1px var(--faint)}
+.panel label{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;font-weight:500}
+.panel input[type=range]{flex:1;accent-color:var(--ink);height:30px}
+.panel b{font-weight:500;font-variant-numeric:tabular-nums}
+.pill .sm{display:none}
+.note{font-size:12.5px;color:var(--mid);margin:10px 0 0;line-height:1.45}
+</style>
+<div class="app">
+<aside class="side">
+  <div class="brand"><h1>Bio-Karten</h1><p>DNA &amp; Zellteilung</p></div>
+  <div class="tabs"><button id="tLearn" aria-pressed="true">Lernen</button><button id="tList" aria-pressed="false">Übersicht</button></div>
+  <h3 class="sh">Stapel</h3>
+  <nav class="decks" id="chips" aria-label="Stapel"></nav>
+  <div class="sound" id="sound">
+    <button class="pill" id="auto" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="lg">Automatisch vorlesen</span><span class="sm">Auto-Vorlesen</span></button>
+    <button class="pill" id="setBtn" aria-expanded="false" aria-controls="panel"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Einstellungen</button>
+  </div>
+</aside>
+<dialog id="panel" aria-labelledby="dlgT">
+  <div class="dh"><h3 id="dlgT">Einstellungen</h3><button class="x" id="closeDlg" aria-label="Schließen">Fertig</button></div>
+  <h4>Design</h4>
+  <div class="looks" id="looks">
+    <button data-l="auto"><span class="sw-auto"></span>Automatisch</button>
+    <button data-l="weiss"><span class="sw-weiss"></span>Weiß</button>
+    <button data-l="kariert"><span class="sw-kariert"></span>Kariert</button>
+    <button data-l="liniert"><span class="sw-liniert"></span>Liniert</button>
+    <button data-l="dunkel"><span class="sw-dunkel"></span>Dunkel</button>
+  </div>
+  <h4>Automatisch vorlesen</h4>
+  <div class="seg" id="seg"><button data-m="front">Vorderseite</button><button data-m="back">Rückseite</button><button data-m="both">Beide</button></div>
+  <label for="rate">Tempo <input type="range" id="rate" min="0.6" max="1.4" step="0.1"> <b id="rateV"></b></label>
+  <p class="note" id="sNote">Der Lautsprecher oben rechts liest jede Karte vor, auch ohne „Automatisch vorlesen“. Auf dem iPhone den Stummschalter ausschalten.</p>
+</dialog>
+
+<main class="main">
+<style>
+.main{padding:max(28px,env(safe-area-inset-top)) max(40px,env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) 40px;max-width:860px;width:100%;margin:0 auto}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:14px}
+.top h2{margin:0;font-size:clamp(30px,4vw,42px);font-weight:700;line-height:1.05}
+.top .st{margin:6px 0 0;color:var(--mid);font-size:14px;font-variant-numeric:tabular-nums}
+.big{font-size:clamp(30px,4vw,42px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.track{height:2px;background:var(--faint);border-radius:2px;margin-bottom:26px;overflow:hidden}
+.track i{display:block;height:100%;width:0;background:var(--ink);transition:width .5s ease}
+</style>
+<header>
+  <div class="top"><div><h2 id="deckName">Alle Karten</h2><p class="st" id="st"></p></div><div class="big" id="pct">0 %</div></div>
+  <div class="track"><i id="bar"></i></div>
+</header>
+
+<style>
+.scene{perspective:1800px;cursor:pointer;border-radius:22px}
+.flip{position:relative;min-height:440px;transition:transform .5s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}
+.flip.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--bg);border:1px solid var(--ink);border-radius:22px;padding:24px clamp(20px,5vw,48px) 28px;display:flex;flex-direction:column;overflow:auto}
+.face.back{transform:rotateY(180deg);background:var(--soft);border-color:var(--ink)}
+.tag{font-size:13px;color:var(--mid);font-weight:500;margin:4px 0 10px;padding-right:52px}
+.q{font-weight:600;font-size:clamp(25px,4vw,34px);line-height:1.18;margin:auto 0;text-align:center;text-wrap:balance}
+.a{font-size:clamp(18px,2.5vw,20px);line-height:1.6;margin:auto 0 0;text-align:center;text-wrap:balance}
+.back .a:last-child{margin-bottom:auto}
+.a strong,.item strong{font-weight:600}
+.trap{margin:18px auto auto;max-width:540px;text-align:center;padding:12px 16px;border:1px dashed var(--ink);border-radius:14px;font-size:15px}
+.trap::before{content:"Fehlerfalle: ";font-weight:600}
+.say{position:absolute;top:16px;right:16px;z-index:2;width:44px;height:44px;border-radius:50%;border:1px solid var(--faint);background:var(--bg);display:grid;place-items:center;padding:0}
+.say.talk{background:var(--ink);color:var(--inv);border-color:var(--ink)}
+.hint{font-size:13px;color:var(--mid);text-align:center;margin:16px 0 0}
+.hint .sw{display:none}
+.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.rate button{min-height:56px;border-radius:14px;border:1px solid var(--ink);background:var(--bg);font-size:16px;font-weight:600;transition:transform .08s,opacity .2s}
+.rate button:active:not(:disabled){transform:scale(.97)}
+.rate .r3{background:var(--ink);color:var(--inv)}
+.rate button:disabled{opacity:.25;cursor:default}
+.done{border:1px solid var(--ink);border-radius:22px;padding:40px 24px;text-align:center}
+.done h2{margin:0 0 6px;font-size:38px;font-weight:700}
+.done p{margin:0 0 20px;color:var(--mid)}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.btn{min-height:48px;padding:0 20px;border-radius:12px;border:1px solid var(--ink);background:var(--bg);font-weight:600}
+.btn.main{background:var(--ink);color:var(--inv)}
+.tools{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:22px}
+.tools button{background:none;border:0;color:var(--mid);font-size:14px;min-height:44px;padding:0}
+.tools button:hover{color:var(--ink)}
+.pf{margin:4px auto 8px;width:100%;max-width:420px}.pf svg{display:block;width:100%;height:auto;max-height:180px}
+.pf figcaption{font-size:12.5px;color:var(--mid);text-align:center}
+.pf line,.pf polyline,.pf path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pf .chr{stroke-width:6}.pf .thin{stroke-width:2.2}.pf .r{stroke:var(--ink)}.pf .b{stroke:#9a9a9a}
+.pf .cell{fill:none;stroke:var(--ink);stroke-width:1.6}
+.pf .nuc{fill:none;stroke:var(--mid);stroke-width:1.2}.pf .nuc.d{stroke-dasharray:4 5}
+.pf .sp{stroke:var(--mid);stroke-width:.8;opacity:.8}.pf .sp2{stroke:var(--ink);stroke-width:1.1}.pf .eq{stroke:var(--mid);stroke-dasharray:2 4}
+.pf .cm{fill:var(--bg);stroke:var(--ink);stroke-width:1.2}.pf text{fill:var(--ink);font:500 12px Inter,sans-serif}
+.pf .bond,.pf .rail{stroke:var(--ink);stroke-width:2.5}.pf .new{stroke:#9a9a9a;stroke-width:3.5}
+.pf .ph,.pf .ba,.pf .at{fill:var(--bg);stroke:var(--ink);stroke-width:1.6}
+.pf .su,.pf .gc{fill:var(--faint);stroke:var(--ink);stroke-width:1.6}
+.pf .hel{fill:var(--faint);stroke:var(--ink);stroke-width:1.2}
+
+/* Textmarker wie in GoodNotes: Schwarz nur für Schrift und Ränder, Farbe durchsichtig */
+:root{--hl-red:rgba(220,38,38,.22);--hl-yel:rgba(250,190,0,.38);--hl-grn:rgba(22,163,74,.28);--hl-blu:rgba(37,99,235,.26)}
+.a strong,.item strong{font-weight:600;background:var(--c,var(--hl-yel));border-radius:5px;padding:0 .2em;margin:0 -.05em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.decks button[aria-pressed=true]{background:var(--c);color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.decks button[aria-pressed=true] .ct{color:var(--ink);opacity:.7}
+#auto[aria-pressed=true]{background:var(--hl-grn);color:var(--ink);border-color:var(--ink)}
+.rate .r1{background:var(--hl-red)}.rate .r2{background:var(--hl-yel)}.rate .r3{background:var(--hl-grn);color:var(--ink)}
+.btn.main{background:var(--hl-grn);color:var(--ink)}
+.trap{background:var(--hl-red)}
+.say.talk{background:var(--hl-grn);color:var(--ink);border-color:var(--ink)}
+.tag{display:inline-block;align-self:flex-start;background:var(--c);color:var(--ink);border-radius:6px;padding:3px 9px}
+.track{height:6px;border-radius:6px}.track i{border-radius:6px}
+.pf .r{stroke:rgba(220,38,38,.72)}.pf .b{stroke:rgba(37,99,235,.68)}
+.pf .cell{fill:rgba(22,163,74,.10)}
+.pf .new{stroke:rgba(22,163,74,.65)}
+.pf .ph{fill:rgba(22,163,74,.22)}.pf .su,.pf .at{fill:rgba(236,72,153,.22)}.pf .ba,.pf .gc{fill:rgba(37,99,235,.20)}
+.pf .hel{fill:rgba(250,190,0,.4)}
+
+dialog#panel{border:1px solid var(--ink);border-radius:22px;padding:20px 20px calc(20px + env(safe-area-inset-bottom));width:min(460px,calc(100vw - 24px));max-height:calc(100dvh - 40px);overflow:auto;background:var(--bg);color:var(--ink)}
+dialog#panel::backdrop{background:rgba(0,0,0,.35);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+dialog#panel[open]{animation:up .22s ease-out}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.dh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.dh h3{margin:0;font-size:22px;font-weight:700}
+.x{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--ink);background:var(--hl-grn,transparent);font-weight:600}
+dialog h4{margin:18px 0 8px;font-size:13px;font-weight:600;color:var(--mid)}
+.looks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.looks button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border:1px solid var(--faint);border-radius:12px;background:none;font-size:12px;font-weight:500}
+.looks button[aria-pressed=true]{border-color:var(--ink);background:var(--hl-yel)}
+.looks span{width:40px;height:52px;border:1px solid #0a0a0a;border-radius:7px;background:#fff}
+.sw-auto{background:linear-gradient(135deg,#fff 50%,#0a0a0a 50%)!important}
+.sw-kariert{background:#fff linear-gradient(#cfd9e6 1px,transparent 1px) 0 0/8px 8px,linear-gradient(90deg,#cfd9e6 1px,transparent 1px) 0 0/8px 8px!important;background-color:#fff!important}
+.sw-liniert{background:repeating-linear-gradient(#fff 0 9px,#cfd9e6 9px 10px)!important}
+.sw-dunkel{background:#0a0a0a!important;border-color:#555!important}
+.tog{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:12px 14px;border:1px solid var(--faint);border-radius:14px;background:none}
+.tog b{display:block;font-weight:600}.tog small{display:block;color:var(--mid);font-size:13px}
+.tog i{flex:none;width:50px;height:30px;border-radius:30px;border:1px solid var(--ink);position:relative;background:var(--soft);transition:background .2s}
+.tog i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:1px solid var(--ink);transition:transform .2s}
+.tog[aria-pressed=true] i{background:var(--hl-grn)}.tog[aria-pressed=true] i::after{transform:translateX(20px)}
+dialog .seg{margin-top:0}
+dialog label{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;font-weight:500}
+dialog input[type=range]{flex:1;accent-color:var(--ink);height:30px}
+:root{--grid:light-dark(#dde5ef,#1d1d1d)}
+:root[data-look=weiss],:root[data-look=kariert],:root[data-look=liniert]{color-scheme:light}
+:root[data-look=dunkel]{color-scheme:dark}
+:root[data-look=kariert] .face,:root[data-look=kariert] .done{background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:24px 24px;background-position:-1px -1px}
+:root[data-look=liniert] .face,:root[data-look=liniert] .done{background-image:repeating-linear-gradient(transparent 0 31px,var(--grid) 31px 32px);background-position:0 12px}
+.a:last-child{margin-bottom:auto}
+@media (max-width:600px){dialog#panel{margin:auto auto 0;width:100%;max-width:none;border-radius:22px 22px 0 0;border-bottom:0}.looks{gap:6px}.looks span{width:34px;height:46px}}
+</style>
+<section id="learn">
+  <div id="stage"></div>
+  <div class="tools"><button id="shuffle">Neu mischen</button><button id="reset">Fortschritt zurücksetzen</button></div>
+</section>
+
+<style>
+#list h2{font-size:24px;font-weight:700;margin:34px 0 12px}
+#list h2:first-child{margin-top:0}
+.item{padding:16px 0;border-top:1px solid var(--faint)}
+.item.k .iq::after{content:" ✓";color:var(--mid);font-weight:500}
+.iq{font-weight:600;font-size:18px;line-height:1.3;margin-bottom:6px}
+.item .pf{margin:10px 0;max-width:320px}
+.item .trap{margin:12px 0 0;text-align:left;max-width:none}
+</style>
+<section id="list" hidden></section>
+</main>
+</div>
+
+<style>
+@media (max-width:899px){
+ .app{display:block}
+ .side{position:static;height:auto;overflow:visible;border-right:0;padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) 0 max(18px,env(safe-area-inset-left));gap:14px}
+ .brand{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+ .brand h1{font-size:26px}
+ .sh{display:none}
+ .decks{flex-direction:row;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 18px;gap:6px}
+ .decks::-webkit-scrollbar{display:none}
+ .decks button{flex:none;min-height:40px;border:1px solid var(--faint);border-radius:999px;padding:0 14px;font-size:14px;gap:8px}
+ .decks button[aria-pressed=true]{border-color:var(--ink)}
+ .pl{display:none}
+ .sound{margin-top:0;flex-direction:row}
+ .pill{flex:1;justify-content:center;font-size:14px;padding:0 10px;white-space:nowrap}
+ .pill .lg{display:none}.pill .sm{display:inline}
+ .main{padding:22px max(18px,env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+ .top h2,.big{font-size:28px}
+ .track{margin-bottom:18px}
+}
+@media (max-width:899px),(pointer:coarse){
+ .scene{perspective:none}
+ .flip,.flip.on{transform:none;min-height:0;transition:none}
+ .face{position:relative;inset:auto;transform:none!important;min-height:min(54vh,520px);overflow:visible}
+ .face.back,.flip.on .face{display:none}
+ .flip.on .face.back{display:flex;animation:fade .2s ease-out}
+ .hint .k{display:none}.hint .sw{display:inline}
+ .rate{position:sticky;bottom:0;z-index:3;margin:12px -4px 0;padding:10px 4px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+</style>
+<script>
+{
+
+const COL={all:"rgba(250,190,0,.40)",dna:"rgba(236,72,153,.30)",rep:"rgba(37,99,235,.27)",mit:"rgba(22,163,74,.30)",mei:"rgba(124,58,237,.27)",vgl:"rgba(234,88,12,.30)",mer:"rgba(250,190,0,.40)"};
+const ic=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const ICO={all:ic('<path d="M2.5 19.5 9 8.5l4 6 2.5-3.5 6 8.5z"/><path d="M9 8.5V3.5l4 1.6-4 1.6"/>'),
+dna:ic('<path d="M7 3c0 6 10 5 10 9s-10 3-10 9M17 3c0 6-10 5-10 9s10 3 10 9M8.5 6.5h7M8.5 17.5h7"/>'),
+rep:ic('<path d="M3 12h6M9 11l11-6M9 13l11 6M13 9.2l7-3.7M13 14.8l7 3.7" /><path d="M8 9.5 11 12l-3 2.5z"/>'),
+mit:ic('<circle cx="7.5" cy="12" r="5"/><circle cx="16.5" cy="12" r="5"/>'),
+mei:ic('<circle cx="7.5" cy="7.5" r="3.7"/><circle cx="16.5" cy="7.5" r="3.7"/><circle cx="7.5" cy="16.5" r="3.7"/><circle cx="16.5" cy="16.5" r="3.7"/>'),
+vgl:ic('<path d="M12 3.5v17M7 20.5h10M4.5 7.5h15M4.5 7.5 2 13.5h5zM19.5 7.5 17 13.5h5z"/>'),
+mer:ic('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.4c.8.8 1 1.6 1 2.6h6c0-1 .2-1.8 1-2.6A6 6 0 0 0 12 3z"/>')};
+const L=(a,b,c,d,k,w)=>`<line class="${k}" x1="${a}" y1="${b}" x2="${c}" y2="${d}"${w?` style="stroke-width:${w}px"`:""}/>`;
+const O=c=>c==="r"?"b":"r";
+const X=(x,y,h,c,cr,w)=>{const d=h*.45,k="chr "+c;return L(x-d,y-h,x+d,y+h,k,w)+L(x+d,y-h,x-d,y+h,k,w)+(cr?L(x+d*.45,y+h*.45,x+d,y+h,"chr "+O(c),w):"")+`<circle class="cm" cx="${x}" cy="${y}" r="${w?w*.42:2.8}"/>`};
+const I=(x,y,h,c,cr,w)=>L(x,y-h,x,y+h,"chr "+c,w)+(cr?L(x,y+h*.4,x,y+h,"chr "+O(c),w):"");
+const V=(x,y,h,c,t)=>`<polyline class="chr ${c}" points="${x-t*h*.7},${y-h} ${x},${y} ${x-t*h*.7},${y+h}"/>`;
+const E=(x,y,rx,ry)=>`<ellipse class="cell" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+const N=(x,y,r,d)=>`<circle class="nuc${d?" d":""}" cx="${x}" cy="${y}" r="${r}"/>`;
+const Pi=(cx,cy,W,H,w)=>{const a=cx-W/2,b=cx+W/2,k=H*.66,m=W*.12;return `<path class="cell" d="M${a},${cy} C${a},${cy-k} ${cx-m},${cy-k} ${cx},${cy-w} C${cx+m},${cy-k} ${b},${cy-k} ${b},${cy} C${b},${cy+k} ${cx+m},${cy+k} ${cx},${cy+w} C${cx-m},${cy+k} ${a},${cy+k} ${a},${cy}Z"/>`};
+const Po=(x,y)=>{let s="";for(let i=0;i<8;i++){const a=i*Math.PI/4;s+=L((x+Math.cos(a)*4).toFixed(1),(y+Math.sin(a)*4).toFixed(1),(x+Math.cos(a)*9).toFixed(1),(y+Math.sin(a)*9).toFixed(1),"sp")}return s+`<circle class="cm" cx="${x}" cy="${y}" r="2.6"/>`};
+const Sp=(px,py,pts)=>pts.map(p=>L(px,py,p[0],p[1],"sp")).join("");
+const T=(x,y,s,a,sz)=>`<text x="${x}" y="${y}" text-anchor="${a||"middle"}"${sz?` style="font-size:${sz}px"`:""}>${s}</text>`;
+const Q=(x,y1,y2)=>L(x,y1||12,x,y2||148,"eq");
+const S={
+int:()=>E(160,80,122,68)+N(160,80,44)+[["r","M132,68 q7,-10 14,0 t14,0 t14,0 t14,0"],["b","M134,86 q7,10 14,0 t14,0 t14,0 t14,0"],["r","M144,102 q6,-8 12,0 t12,0 t12,0"],["b","M142,54 q6,8 12,0 t12,0 t12,0"]].map(p=>`<path class="thin ${p[0]}" d="${p[1]}"/>`).join(""),
+mpro:()=>E(160,80,122,68)+N(160,80,54,1)+X(132,64,13,"r")+X(186,58,13,"b")+X(140,104,9,"r")+X(190,100,9,"b")+Po(54,80)+Po(266,80),
+mmeta:()=>{const p=[[36,12,"r"],[64,12,"b"],[96,8,"r"],[122,8,"b"]];return E(160,80,122,68)+Q(160)+Sp(48,80,p.map(q=>[160,q[0]]))+Sp(272,80,p.map(q=>[160,q[0]]))+p.map(q=>X(160,q[0],q[1],q[2])).join("")+Po(48,80)+Po(272,80)},
+mana:()=>{const p=[[46,10,"r"],[68,10,"b"],[96,7,"r"],[116,7,"b"]];return E(160,80,142,60)+Sp(22,80,p.map(q=>[100,q[0]]))+Sp(298,80,p.map(q=>[220,q[0]]))+p.map(q=>V(100,q[0],q[1],q[2],-1)+V(220,q[0],q[1],q[2],1)).join("")+Po(22,80)+Po(298,80)},
+mtelo:()=>Pi(160,80,296,128,22)+[88,232].map(c=>N(c,80,40)+I(c-18,80,13,"r")+I(c-6,80,13,"b")+I(c+6,80,8,"r")+I(c+18,80,8,"b")).join(""),
+p1:()=>E(160,80,122,68)+N(160,80,56,1)+X(136,62,14,"r",1)+X(157,62,14,"b",1)+X(168,104,9,"r")+X(185,104,9,"b",1)+Po(52,80)+Po(268,80),
+m1:()=>E(160,80,122,68)+Q(160)+Sp(48,80,[[146,52],[148,108]])+Sp(272,80,[[174,52],[172,108]])+X(146,52,14,"r",1)+X(174,52,14,"b",1)+X(148,108,9,"b",1)+X(172,108,9,"r")+Po(48,80)+Po(272,80),
+a1:()=>E(160,80,142,60)+Sp(22,80,[[96,62],[96,104]])+Sp(298,80,[[224,62],[224,104]])+X(96,62,13,"r",1)+X(96,104,8,"b",1)+X(224,62,13,"b",1)+X(224,104,8,"r")+Po(22,80)+Po(298,80),
+t1:()=>Pi(160,80,296,128,22)+N(88,80,40)+N(232,80,40)+X(76,80,13,"r",1)+X(102,80,8,"b",1)+X(220,80,13,"b",1)+X(246,80,8,"r"),
+p2:()=>E(82,80,72,62)+E(238,80,72,62)+X(70,66,12,"r",1)+X(98,100,8,"b",1)+X(226,66,12,"b",1)+X(254,100,8,"r")+Po(22,80)+Po(142,80)+Po(178,80)+Po(298,80),
+m2:()=>{const l=[[58,12,"r",1],[104,8,"b",1]],r=[[58,12,"b",1],[104,8,"r",0]];return E(82,80,72,62)+E(238,80,72,62)+Q(82,24,136)+Q(238,24,136)+Sp(22,80,l.map(q=>[82,q[0]]))+Sp(142,80,l.map(q=>[82,q[0]]))+Sp(178,80,r.map(q=>[238,q[0]]))+Sp(298,80,r.map(q=>[238,q[0]]))+l.map(q=>X(82,q[0],q[1],q[2],q[3])).join("")+r.map(q=>X(238,q[0],q[1],q[2],q[3])).join("")+Po(22,80)+Po(142,80)+Po(178,80)+Po(298,80)},
+a2:()=>[[80,"r","b"],[240,"b","r"]].map(([c,a,b])=>E(c,80,74,52)+Sp(c-66,80,[[c-24,64],[c-24,98]])+Sp(c+66,80,[[c+24,64],[c+24,98]])+V(c-24,64,10,a,-1)+V(c+24,64,10,a,1)+V(c-24,98,7,b,-1)+V(c+24,98,7,b,1)+Po(c-66,80)+Po(c+66,80)).join(""),
+t2:()=>[[42,"r",0,"b",0],[120,"r",1,"b",1],[200,"b",0,"r",0],[278,"b",1,"r",0]].map(([c,a,ac,b,bc])=>`<circle class="cell" cx="${c}" cy="80" r="34"/>`+N(c,80,22)+I(c-6,80,13,a,ac)+I(c+7,80,8,b,bc)).join(""),
+nuk:()=>`<circle class="ph" cx="70" cy="72" r="22"/>`+L(92,72,130,66,"bond")+`<polygon class="su" points="160,40 190.4,62.1 178.8,97.9 141.2,97.9 129.6,62.1"/>`+L(190,66,222,72,"bond")+`<rect class="ba" x="222" y="56" width="74" height="32" rx="4"/>`+T(70,126,"Phosphat")+T(160,126,"Zucker")+T(160,142,"(Desoxyribose)",0,11)+T(259,126,"Base"),
+paar:()=>{const p=[["A","T"],["G","C"],["T","A"],["C","G"]],col=x=>x==="A"||x==="T"?"at":"gc";return L(96,12,96,148,"rail")+L(224,12,224,148,"rail")+p.map(([a,b],i)=>{const y=30+i*33;return `<rect class="${col(a)}" x="98" y="${y-10}" width="61" height="20"/><rect class="${col(b)}" x="161" y="${y-10}" width="61" height="20"/>`+T(128,y+5,a,0,14)+T(192,y+5,b,0,14)}).join("")+T(88,84,"Holm","end",11)+T(232,84,"Holm","start",11)},
+chrom:()=>I(90,76,44,"r",0,12)+X(232,76,44,"r",0,12)+L(176,46,226,74,"sp2")+T(160,40,"Centromer")+T(90,146,"1 Chromatid")+T(232,146,"2 Chromatiden"),
+homo:()=>X(118,70,40,"r",0,11)+X(202,70,40,"b",0,11)+T(118,138,"vom Vater")+T(202,138,"von der Mutter"),
+fork:()=>L(16,70,130,70,"rail")+L(16,90,130,90,"rail")+L(130,70,300,24,"rail")+L(130,90,300,136,"rail")+L(176,69.5,296,37,"new")+L(176,90.5,296,123,"new")+`<polygon class="hel" points="128,80 146,68 146,92"/>`+T(70,58,"Topoisomerase")+T(80,118,"Helikase")+L(104,110,128,86,"sp2")+T(238,84,"DNA-Polymerase")+T(316,154,"grün = neuer Strang","end",11)
+};
+const CELL=new Set(["int","mpro","mmeta","mana","mtelo","p1","m1","a1","t1","p2","m2","a2","t2"]);
+const pic=k=>S[k]?`<figure class="pf"><svg viewBox="0 0 320 160" role="img" aria-label="Abbildung">${S[k]()}</svg>${CELL.has(k)?`<figcaption>rot = vom Vater · blau = von der Mutter</figcaption>`:""}</figure>`:"";
+const IMG={3:"nuk",6:"paar",7:"paar",9:"chrom",10:"chrom",11:"chrom",12:"chrom",13:"homo",17:"fork",18:"fork",19:"fork",21:"fork",23:"fork",29:"int",31:"mpro",32:"mmeta",33:"mana",34:"mtelo",35:"mmeta",36:"mmeta",37:"mtelo",41:"p1",42:"p1",43:"m1",44:"a1",45:"t1",46:"p2",47:"m2",48:"a2",49:"t2"};
+const D={dna:"DNA-Aufbau",rep:"Replikation",mit:"Mitose",mei:"Meiose",vgl:"Vergleich",mer:"Merksprüche"};
+const C=[
+["dna","Wofür steht die Abkürzung DNA?","<strong>Desoxyribonukleinsäure</strong> (englisch: deoxyribonucleic acid)."],
+["dna","Welche Form hat die DNA?","Eine <strong>Doppelhelix</strong>: zwei Stränge, wie eine verdrehte Strickleiter."],
+["dna","Wie heißen die kleinsten Bausteine der DNA?","<strong>Nukleotide</strong>."],
+["dna","Woraus besteht ein Nukleotid?","<strong>Phosphat + Zucker (Desoxyribose) + Base</strong>. Der Zucker sitzt in der Mitte: an ihm hängen Phosphat und Base.","Die Base hängt am Zucker, nicht am Phosphat."],
+["dna","Wie heißt der Zucker in der DNA?","<strong>Desoxyribose</strong> (daher der Name Desoxyribo-nukleinsäure)."],
+["dna","Nenne die vier Basen der DNA.","<strong>Adenin, Thymin, Guanin, Cytosin</strong> (A, T, G, C)."],
+["dna","Welche Basen passen zusammen?","<strong>A – T</strong> und <strong>G – C</strong>. Man nennt das komplementäre Basenpaarung.","Nie A mit G oder C mit T."],
+["dna","Die DNA als Leiter: Was sind die Holme, was die Sprossen?","Holme = <strong>Zucker und Phosphat</strong> im Wechsel. Sprossen = <strong>Basenpaare</strong>."],
+["dna","Was ist ein Gen?","Ein <strong>Abschnitt der DNA</strong>, der die Information für ein Merkmal (ein Protein) enthält."],
+["dna","Was ist ein Ein-Chromatid-Chromosom?","Ein Chromosom aus <strong>einem</strong> DNA-Faden (einem Chromatid). So liegt es <strong>vor</strong> der Replikation vor."],
+["dna","Was ist ein Zwei-Chromatid-Chromosom?","Zwei <strong>identische Schwesterchromatiden</strong>, verbunden am Centromer (X-Form). Entsteht <strong>nach</strong> der Replikation."],
+["dna","Was ist das Centromer?","Die <strong>Einschnürung</strong>, an der die beiden Chromatiden zusammenhängen. Hier setzt der Spindelapparat an."],
+["dna","Was sind Schwesterchromatiden?","Die beiden <strong>identischen Kopien</strong> in einem Zwei-Chromatid-Chromosom."],
+["dna","Was sind homologe Chromosomen?","Ein Chromosomen-<strong>Paar</strong>: eines vom <strong>Vater</strong>, eines von der <strong>Mutter</strong>. Gleiche Gene, aber evtl. verschiedene Varianten.","Homologe sind NICHT identisch, Schwesterchromatiden schon."],
+["dna","Was heißt diploid?","<strong>Doppelter</strong> Chromosomensatz (2n). Beim Menschen <strong>46</strong> Chromosomen. Alle Körperzellen."],
+["dna","Was heißt haploid?","<strong>Einfacher</strong> Chromosomensatz (n). Beim Menschen <strong>23</strong> Chromosomen. Keimzellen (Ei, Spermium)."],
+["rep","Warum muss sich die DNA verdoppeln?","Damit vor jeder Zellteilung jede Tochterzelle die <strong>vollständige und unveränderte</strong> Erbinformation bekommt. Neue Zellen braucht man für <strong>Wachstum, Reparatur</strong> und Ersatz abgestorbener Zellen."],
+["rep","Was macht die Topoisomerase?","Sie <strong>entspiralisiert</strong> (entspannt) die Doppelhelix und verhindert, dass die DNA sich zu stark verdreht."],
+["rep","Was macht die Helikase?","Sie <strong>trennt den Doppelstrang</strong> auf, wie einen Reißverschluss. Dabei entsteht die Replikationsgabel."],
+["rep","Was ist die Replikationsgabel?","Die <strong>Y-förmige Stelle</strong>, an der die Helikase die beiden Stränge auseinanderzieht."],
+["rep","Was ist ein Primer?","Ein <strong>kurzes Startstück</strong> (aus RNA), das sich an den Einzelstrang anlagert und den <strong>Startpunkt für die DNA-Polymerase</strong> markiert."],
+["rep","Was macht die DNA-Polymerase?","Sie <strong>baut den neuen, komplementären Strang</strong>: Sie hängt passende freie Nukleotide an (A zu T, G zu C)."],
+["rep","Was macht die Ligase?","Sie <strong>verbindet die neuen DNA-Stücke</strong> lückenlos zu einem durchgehenden Strang.","Die Ligase klebt Stücke zusammen, sie spiralisiert nichts."],
+["rep","Reihenfolge der Enzyme bei der Replikation?","<strong>Topoisomerase → Helikase → Primer → DNA-Polymerase → Ligase</strong>. Eselsbrücke: <em>Tolle Hasen pflücken Pilze lecker.</em>"],
+["rep","Woher kommen die Bausteine für den neuen Strang?","Aus <strong>freien Nukleotiden</strong> im Zellplasma bzw. Kernplasma."],
+["rep","Was bedeutet semikonservativ?","Jedes neue DNA-Molekül besteht aus <strong>einem alten (ursprünglichen)</strong> und <strong>einem neuen</strong> Strang. Semi = halb."],
+["rep","Was ist das Ergebnis der Replikation?","<strong>Zwei identische DNA-Moleküle</strong>. Aus jedem Ein-Chromatid-Chromosom wird ein <strong>Zwei-Chromatid-Chromosom</strong>."],
+["rep","Was können Fehler bei der Replikation auslösen?","<strong>Mutationen</strong>. Folgen: Krankheiten bzw. Gendefekte, <strong>Krebs</strong>, Absterben von Zellen."],
+["mit","Wofür ist die Mitose wichtig?","Für <strong>Wachstum, Reparatur und Erneuerung</strong> von Gewebe."],
+["mit","Was passiert in der Interphase?","Die Zelle <strong>wächst</strong> und <strong>verdoppelt ihre DNA</strong>. Das Erbmaterial liegt locker im Kern, noch <strong>keine sichtbaren Chromosomen</strong>.","Die Interphase ist Vorbereitung, sie zählt nicht zu den 4 Mitose-Phasen."],
+["mit","Nenne die 4 Phasen der Mitose in der richtigen Reihenfolge.","<strong>Prophase → Metaphase → Anaphase → Telophase</strong>. Eselsbrücke: <em>Peter mag alte Tomaten</em> (P-M-A-T)."],
+["mit","Was passiert in der Prophase?","Erbmaterial wird zu <strong>sichtbaren Chromosomen</strong> aufgewickelt (X-Form), die <strong>Kernhülle löst sich auf</strong>, der <strong>Spindelapparat</strong> bildet sich."],
+["mit","Was passiert in der Metaphase?","Die Chromosomen ordnen sich in der <strong>Mitte</strong> der Zelle an, auf der <strong>Äquatorialebene</strong>."],
+["mit","Was passiert in der Anaphase?","Die <strong>Schwesterchromatiden</strong> werden getrennt und zu den <strong>entgegengesetzten Zellpolen</strong> gezogen."],
+["mit","Was passiert in der Telophase?","Um die Chromosomen bilden sich <strong>neue Kernhüllen</strong>, die Zelle teilt sich: <strong>2 identische, diploide</strong> Tochterzellen."],
+["mit","Was ist der Spindelapparat?","<strong>Fasern aus Proteinen</strong>, die an den Centromeren ansetzen und die Chromosomen bzw. Chromatiden <strong>zu den Polen ziehen</strong>."],
+["mit","Was ist die Äquatorialebene?","Die gedachte <strong>Mittelebene</strong> der Zelle, genau zwischen den beiden Polen."],
+["mit","Ergebnis der Mitose?","<strong>2 Tochterzellen</strong>, <strong>diploid</strong> (46), <strong>genetisch identisch</strong> mit der Mutterzelle."],
+["mei","Wofür ist die Meiose da?","Sie bildet die <strong>Keimzellen</strong> (Ei- und Spermienzellen), <strong>halbiert</strong> die Chromosomenzahl und sorgt für <strong>genetische Vielfalt</strong>."],
+["mei","Warum muss die Chromosomenzahl halbiert werden?","Weil bei der <strong>Befruchtung</strong> Ei und Spermium verschmelzen: <strong>23 + 23 = 46</strong>. Ohne Halbierung würde sie sich jede Generation verdoppeln."],
+["mei","Wie heißt die 1. Reifeteilung noch?","<strong>Reduktionsteilung</strong>, weil hier die Chromosomenzahl halbiert wird (diploid → haploid)."],
+["mei","Was passiert in der Prophase I?","Die <strong>homologen Chromosomen paaren sich</strong> und tauschen genetisches Material aus: <strong>Crossing-over</strong>."],
+["mei","Was ist Crossing-over?","Austausch von <strong>Abschnitten zwischen homologen Chromosomen</strong>. So entstehen neue Genkombinationen → <strong>Vielfalt</strong>.","Gibt es nur in der Prophase I, nie in der Mitose."],
+["mei","Was passiert in der Metaphase I?","Die <strong>gepaarten homologen Chromosomen</strong> ordnen sich in der Mitte der Zelle an."],
+["mei","Was passiert in der Anaphase I?","Die <strong>homologen Chromosomen</strong> werden getrennt und zu den Polen gezogen (ganze X-Chromosomen).","In der Anaphase I werden NICHT die Schwesterchromatiden getrennt, erst in der Anaphase II."],
+["mei","Was passiert in der Telophase I?","An den Polen bilden sich neue Kerne, die Zelle teilt sich in <strong>2 haploide</strong> Tochterzellen. Die Chromosomen haben noch <strong>2 Chromatiden</strong>."],
+["mei","Was passiert in der Prophase II?","Chromosomen <strong>kondensieren erneut</strong>, der Spindelapparat bildet sich. <strong>Keine</strong> neue Verdopplung der DNA!"],
+["mei","Was passiert in der Metaphase II?","Die Chromosomen ordnen sich entlang der <strong>Äquatorialebene</strong> an."],
+["mei","Was passiert in der Anaphase II?","Die <strong>Schwesterchromatiden</strong> werden getrennt und zu den entgegengesetzten Zellpolen gezogen."],
+["mei","Was passiert in der Telophase II?","Um die Chromatiden bilden sich neue Kernhüllen, die Zellen teilen sich: insgesamt <strong>4 haploide Tochterzellen</strong>."],
+["mei","Welche Lücke passt? Die Meiose sorgt für genetische ___ und ist Voraussetzung für die ___.","<strong>Vielfalt</strong> … <strong>Befruchtung</strong>."],
+["vgl","Wie viele Teilungen haben Mitose und Meiose?","Mitose: <strong>1</strong> Teilung. Meiose: <strong>2</strong> Teilungen (1. und 2. Reifeteilung)."],
+["vgl","Wie viele Tochterzellen entstehen?","Mitose: <strong>2</strong>. Meiose: <strong>4</strong>."],
+["vgl","Diploid oder haploid: Was kommt bei Mitose und Meiose heraus?","Mitose: <strong>diploid</strong> (46). Meiose: <strong>haploid</strong> (23)."],
+["vgl","Sind die Tochterzellen genetisch gleich?","Mitose: <strong>identisch</strong>. Meiose: <strong>verschieden</strong>, durch Crossing-over und zufällige Verteilung der Chromosomen."],
+["vgl","In welchen Zellen läuft Mitose, in welchen Meiose?","Mitose: in <strong>Körperzellen</strong>. Meiose: in den <strong>Keimdrüsen</strong> (Hoden, Eierstöcke) zur Bildung von Keimzellen."],
+["vgl","Was haben Mitose und Meiose gemeinsam?","Vorher wird die DNA in der <strong>Interphase verdoppelt</strong>, beide nutzen den <strong>Spindelapparat</strong>, und die 2. Reifeteilung läuft <strong>ab wie eine Mitose</strong>."],
+["vgl","Wann werden in der Meiose homologe Chromosomen getrennt, wann Schwesterchromatiden?","<strong>Homologe</strong>: Anaphase <strong>I</strong>. <strong>Schwesterchromatiden</strong>: Anaphase <strong>II</strong> (wie bei der Mitose)."],
+["mit","Welche Phase siehst du?","<strong>Interphase</strong>: Der Zellkern ist noch da, das Erbmaterial liegt locker, keine sichtbaren Chromosomen.","","int",1],
+["mit","Welche Phase siehst du?","<strong>Prophase</strong> (Mitose): Chromosomen werden sichtbar, die Kernhülle löst sich auf, an den Polen bildet sich die Spindel.","","mpro",1],
+["mit","Welche Phase siehst du?","<strong>Metaphase</strong> (Mitose): Die Chromosomen liegen einzeln in einer Reihe auf der Äquatorialebene.","Einzeln in einer Reihe = Mitose. Paarweise nebeneinander = Metaphase I der Meiose.","mmeta",1],
+["mit","Welche Phase siehst du?","<strong>Anaphase</strong> (Mitose): Die Schwesterchromatiden (V-Form) werden zu den Polen gezogen.","","mana",1],
+["mit","Welche Phase siehst du?","<strong>Telophase</strong> (Mitose): Neue Kernhüllen, die Zelle schnürt sich ein. Ergebnis: 2 identische Zellen.","","mtelo",1],
+["mei","Welche Phase siehst du?","<strong>Prophase I</strong>: Die homologen Chromosomen liegen als Paar zusammen. Die vertauschten Farbstücke zeigen das Crossing-over.","","p1",1],
+["mei","Welche Phase siehst du?","<strong>Metaphase I</strong>: Die Paare liegen in der Mitte, ein Partner links, einer rechts von der Äquatorialebene.","","m1",1],
+["mei","Welche Phase siehst du?","<strong>Anaphase I</strong>: Ganze Chromosomen (X-Form) werden zu den Polen gezogen.","Ganze X wandern = Anaphase I. Einzelne Hälften (V-Form) = Anaphase II oder Mitose.","a1",1],
+["mei","Welche Phase siehst du?","<strong>Telophase I</strong>: Zwei neue Zellkerne, die Zelle teilt sich in 2 haploide Zellen. Die Chromosomen haben noch 2 Chromatiden.","","t1",1],
+["mei","Welche Phase siehst du?","<strong>Prophase II</strong>: Zwei Zellen, die Chromosomen verdichten sich erneut, die Spindel bildet sich. Keine neue DNA-Verdopplung.","","p2",1],
+["mei","Welche Phase siehst du?","<strong>Metaphase II</strong>: In beiden Zellen liegen die Chromosomen einzeln auf der Äquatorialebene.","","m2",1],
+["mei","Welche Phase siehst du?","<strong>Anaphase II</strong>: In beiden Zellen werden die Schwesterchromatiden getrennt und zu den Polen gezogen.","","a2",1],
+["mei","Welche Phase siehst du?","<strong>Telophase II</strong>: 4 haploide Tochterzellen, alle genetisch verschieden (sieh dir die Farben an).","","t2",1],
+["mer","Ich Pack Meinen Alten Teddy","Reihenfolge der Zellteilung: <strong>I</strong>nterphase, <strong>P</strong>rophase, <strong>M</strong>etaphase, <strong>A</strong>naphase, <strong>T</strong>elophase.<br>In der Interphase wächst die Zelle und verdoppelt ihre DNA. Sie ist nur die Vorbereitung, die vier echten Phasen der Mitose kommen danach.","","",0],
+["mer","Meta = Mitte, Ana = Abhauen, Telo = Tschüss","<strong>Prophase:</strong> Chromosomen werden sichtbar, Kernhülle löst sich auf, Spindelapparat bildet sich.<br><strong>Metaphase:</strong> Chromosomen stehen in der Mitte (Äquatorialebene).<br><strong>Anaphase:</strong> Schwesterchromatiden werden zu den Polen gezogen.<br><strong>Telophase:</strong> neue Kernhüllen, die Zelle teilt sich.","","",0],
+["mer","Mi-tose macht Zwillinge, Mei-ose macht vier Geschwister, die sich nicht ähnlich sehen","<strong>Mitose:</strong> 1 Teilung, 2 identische, diploide Zellen. In Körperzellen, für Wachstum und Reparatur.<br><strong>Meiose:</strong> 2 Teilungen, 4 haploide, genetisch verschiedene Zellen. So entstehen Ei- und Spermienzellen.","","",0],
+["mer","Di = Doppelt = 46, Haplo = Halb = 23","<strong>Diploid</strong> = doppelter Chromosomensatz, beim Menschen 46.<br><strong>Haploid</strong> = einfacher Satz, 23.<br>Bei der Befruchtung: 23 + 23 = 46.","","",0],
+["mer","In Runde 1 trennen sich Mama und Papa, in Runde 2 die Schwestern","<strong>Anaphase I:</strong> die homologen Chromosomen (eins vom Vater, eins von der Mutter) werden getrennt.<br><strong>Anaphase II:</strong> die Schwesterchromatiden werden getrennt.","Die häufigste Fehlerfalle im Test: nicht verwechseln.","a1",0],
+["mer","In der Prophase I tauschen die Paare Klamotten","<strong>Crossing-over:</strong> Die homologen Chromosomen tauschen Stücke aus, so entsteht genetische Vielfalt.<br>Nur in der Prophase I der Meiose, nie in der Mitose. Vor der 2. Reifeteilung wird die DNA nicht nochmal verdoppelt.","","p1",0],
+["mer","Papa Zieht Bier","So ist ein Nukleotid gebaut: <strong>P</strong>hosphat, <strong>Z</strong>ucker (Desoxyribose), <strong>B</strong>ase.<br>Der Zucker steht in der Mitte, Phosphat und Base hängen beide an ihm.","","nuk",0],
+["mer","Affen Tanzen, Giraffen Chillen","Die Basenpaare: <strong>A</strong>denin mit <strong>T</strong>hymin, <strong>G</strong>uanin mit <strong>C</strong>ytosin. Das nennt man komplementär.","","paar",0],
+["mer","Tante Helga Pflückt Pilze Leise","Reihenfolge bei der Replikation: <strong>T</strong>opoisomerase, <strong>H</strong>elikase, <strong>P</strong>rimer, <strong>P</strong>olymerase, <strong>L</strong>igase.","","fork",0],
+["mer","Topo entdreht, Heli trennt, Primer startet, Poly baut, Liga klebt","<strong>Topoisomerase</strong> entspiralisiert die Doppelhelix.<br><strong>Helikase</strong> trennt den Doppelstrang (Replikationsgabel).<br><strong>Primer</strong> markiert den Startpunkt.<br><strong>DNA-Polymerase</strong> baut den neuen Strang aus freien Nukleotiden.<br><strong>Ligase</strong> verbindet die DNA-Stücke.","","fork",0],
+["mer","Semi-konservativ = wie ein Semi-Finale: halb geschafft","Jede neue DNA hat einen <strong>alten</strong> und einen <strong>neuen</strong> Strang.<br>Aus jedem Ein-Chromatid-Chromosom wird ein Zwei-Chromatid-Chromosom.<br>Kopierfehler heißen <strong>Mutationen</strong> und können zu Krankheiten oder Krebs führen.","","",0]
+].map((c,i)=>({id:i,d:c[0],q:c[1],a:c[2],t:c[3]||"",img:c[4]||IMG[i]||"",f:!!c[5]}));
+
+const KEY="bio-dna-karten-v1";
+let known={};try{known=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(known))}catch(e){}};
+let deck="all",queue=[],flipped=false,view="learn";
+const $=s=>document.querySelector(s);
+const pool=()=>C.filter(c=>deck==="all"||c.d===deck);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+
+const SK="bio-dna-ton-v1";
+let ton={auto:false,mode:"both",rate:1,look:"dunkel",rev:false};try{Object.assign(ton,JSON.parse(localStorage.getItem(SK)||"{}"))}catch(e){}
+if(!ton.inv){ton.look="dunkel";ton.rev=false;ton.inv=1;try{localStorage.setItem(SK,JSON.stringify(ton))}catch(e){}}
+const saveTon=()=>{try{localStorage.setItem(SK,JSON.stringify(ton))}catch(e){}};
+const synth=("speechSynthesis" in window)?window.speechSynthesis:null;
+let voice=null;
+const pickV=()=>{try{const vs=synth.getVoices();voice=vs.find(v=>/^de[-_]DE/i.test(v.lang)&&/anna|helena|petra|google/i.test(v.name))||vs.find(v=>/^de[-_]DE/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang))||null}catch(e){}};
+if(synth){pickV();try{synth.addEventListener("voiceschanged",pickV)}catch(e){synth.onvoiceschanged=pickV}}
+const spoken=h=>{const d=document.createElement("div");d.innerHTML=h.replace(/<br\s*\/?>/gi,". ");let t=d.textContent;
+  return t.replace(/(phase|Runde) II\b/gi,"$1 zwei").replace(/(phase|Runde) I\b/gi,"$1 eins").replace(/Reifeteilung/g,"Reifeteilung")
+   .replace(/\b([ATGC]) – ([ATGC])\b/g,"$1 mit $2").replace(/→/g,", dann ").replace(/ = /g," heißt ").replace(/·/g,",").replace(/\(2n\)|\(n\)/g,"").replace(/\s+/g," ").replace(/([.:!?])\s*\./g,"$1").trim()};
+function stopTalk(){if(synth){try{synth.cancel()}catch(e){}}document.querySelectorAll(".say.talk").forEach(b=>b.classList.remove("talk"))}
+function speakFace(side){
+  if(!synth||!queue.length)return;
+  const c=C[queue[0]];
+  const isA=ton.rev?side==="f":side==="b";const txt=isA?spoken(c.a)+(c.t?". Achtung: "+spoken(c.t):""):spoken(c.q);
+  stopTalk();
+  const go=()=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang="de-DE";if(voice)u.voice=voice;u.rate=ton.rate;
+    const btn=document.querySelector(`.say[data-s="${side}"]`);if(btn)btn.classList.add("talk");
+    u.onend=u.onerror=()=>{if(btn)btn.classList.remove("talk")};synth.speak(u)}catch(e){}};
+  if(synth.speaking||synth.pending)setTimeout(go,60);else go();
+}
+function autoSay(side){if(!ton.auto)return;if(side==="f"&&ton.mode!=="back")speakFace("f");else if(side==="b"&&ton.mode!=="front")speakFace("b");else stopTalk()}
+function tonUI(){
+  document.documentElement.dataset.look=ton.look;
+  document.querySelectorAll("#looks button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===ton.look));
+  $("#auto").setAttribute("aria-pressed",ton.auto);
+  document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===ton.mode));
+  $("#rate").value=ton.rate;$("#rateV").textContent=(+ton.rate).toFixed(1).replace(".",",")+"×";
+}
+function chips(){
+  const n=k=>C.filter(c=>k==="all"||c.d===k);
+  const b=(k,l)=>{const p=n(k),ok=p.filter(c=>known[c.id]).length,pc=p.length?Math.round(ok/p.length*100):0;
+    return `<button data-k="${k}" aria-pressed="${deck===k}" style="--p:${pc}%;--c:${COL[k]}"><span class="nm">${l}</span><span class="ct">${ok}/${p.length}</span><span class="pl"></span></button>`};
+  $("#chips").innerHTML=b("all","Alle Karten")+Object.entries(D).map(([k,l])=>b(k,l)).join("");
+}
+function build(fresh){
+  const p=pool();
+  let open=p.filter(c=>!known[c.id]);
+  if(fresh||!open.length&&false)open=p;
+  queue=shuffle(open.map(c=>c.id));flipped=false;render();
+}
+function stats(){
+  const p=pool(),ok=p.filter(c=>known[c.id]).length,pc=p.length?Math.round(ok/p.length*100):0;
+  $("#pct").textContent=pc+" %";
+  $("#deckName").textContent=deck==="all"?"Alle Karten":D[deck];
+  $("#st").textContent=`${ok} von ${p.length} sitzen · ${queue.length} offen`;
+  $("#bar").style.width=pc+"%";$("#bar").style.background=COL[deck];
+}
+function render(){
+  chips();stats();
+  if(!queue.length){
+    const p=pool(),ok=p.filter(c=>known[c.id]).length;
+    stopTalk();$("#stage").innerHTML=`<div class="done"><h2>Geschafft.</h2><p>${ok} von ${p.length} Karten sitzen in „${deck==="all"?"Alle Karten":D[deck]}“.</p><div class="row"><button class="btn main" id="again">Alle nochmal wiederholen</button><button class="btn" id="toAll">Alle Karten lernen</button></div></div>`;
+    $("#again").onclick=()=>build(true);$("#toAll").onclick=()=>{deck="all";build(false)};return;
+  }
+  const c=C[queue[0]];
+  const QH=`<div class="tag">${ton.rev?D[c.d]+" · Frage":c.f?"Bild-Frage":c.d==="mer"?"Merkspruch · Was bedeutet er?":D[c.d]}</div>${c.f?pic(c.img):""}<p class="q">${c.q}</p>`,AH=`<div class="tag">${D[c.d]}${ton.rev?"":" · Antwort"}</div>${c.img&&!c.f?pic(c.img):""}<p class="a">${c.a}</p>${c.t?`<div class="trap">${c.t}</div>`:""}`;
+  $("#stage").innerHTML=`<div class="scene" id="scene" role="button" tabindex="0" aria-label="Karte umdrehen" style="--c:${COL[c.d]}"><div class="flip${flipped?" on":""}" id="flip">
+    <div class="face"><button class="say" data-s="f" aria-label="Vorlesen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>${ton.rev?AH:QH}</div>
+    <div class="face back"><button class="say" data-s="b" aria-label="Vorlesen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>${ton.rev?QH:AH}</div>
+  </div></div><p class="hint">Tippen zum Umdrehen<span class="k"> · Leertaste, dann Tasten 1, 2, 3</span><span class="sw"> · danach wischen: links = Nochmal, rechts = Kann ich</span></p>
+  <div class="rate"><button class="r1" data-r="1" ${flipped?"":"disabled"}>Nochmal</button><button class="r2" data-r="2" ${flipped?"":"disabled"}>Fast</button><button class="r3" data-r="3" ${flipped?"":"disabled"}>Kann ich</button></div>`;
+  const sc=$("#scene");let sx=0,sy=0,sw=false;
+  sc.addEventListener("touchstart",e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;sw=false},{passive:true});
+  sc.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){sw=true;if(flipped)rate(dx>0?3:1)}},{passive:true});
+  sc.onclick=()=>{if(sw){sw=false;return}flip()};
+  sc.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();e.stopPropagation();flip()}};
+  document.querySelectorAll(".say").forEach(b=>{b.onclick=e=>{e.stopPropagation();if(b.classList.contains("talk"))stopTalk();else speakFace(b.dataset.s)};b.addEventListener("touchend",e=>e.stopPropagation(),{passive:true})});
+  if(!synth)document.querySelectorAll(".say").forEach(b=>b.hidden=true);
+  autoSay("f");
+  document.querySelectorAll(".rate button").forEach(b=>b.onclick=()=>rate(+b.dataset.r));
+}
+function flip(){flipped=!flipped;$("#flip").classList.toggle("on",flipped);document.querySelectorAll(".rate button").forEach(b=>b.disabled=!flipped);if(ton.auto)autoSay(flipped?"b":"f");else stopTalk()}
+function rate(r){
+  if(!flipped||!queue.length)return;
+  const id=queue.shift();
+  if(r===1){delete known[id];queue.splice(Math.min(2,queue.length),0,id)}
+  else if(r===2){delete known[id];queue.splice(Math.min(6,queue.length),0,id)}
+  else known[id]=1;
+  save();flipped=false;render();
+  const st=$("#stage");if(st.getBoundingClientRect().top<0)st.scrollIntoView({block:"start"});
+}
+function list(){
+  $("#list").innerHTML=Object.entries(D).filter(([k])=>deck==="all"||deck===k).map(([k,l])=>`<h2>${l}</h2>`+C.filter(c=>c.d===k).map(c=>`<div class="item${known[c.id]?" k":""}" style="--c:${COL[k]}"><div class="iq">${c.q}</div>${c.img?pic(c.img):""}<div>${c.a}</div>${c.t?`<div class="trap">${c.t}</div>`:""}</div>`).join("")).join("");
+}
+function setView(v){view=v;stopTalk();$("#tLearn").setAttribute("aria-pressed",v==="learn");$("#tList").setAttribute("aria-pressed",v==="list");$("#learn").hidden=v!=="learn";$("#list").hidden=v!=="list";window.scrollTo(0,0);if(v==="list")list()}
+
+$("#chips").onclick=e=>{const b=e.target.closest("button");if(!b)return;deck=b.dataset.k;build(false);if(view==="list")list()};
+$("#tLearn").onclick=()=>setView("learn");$("#tList").onclick=()=>setView("list");
+$("#shuffle").onclick=()=>build(false);
+$("#reset").onclick=()=>{const b=$("#reset");if(b.dataset.c){known={};save();build(true);b.textContent="Fortschritt zurücksetzen";delete b.dataset.c}else{b.dataset.c=1;b.textContent="Wirklich zurücksetzen? Nochmal tippen"}};
+document.addEventListener("keydown",e=>{if(view!=="learn"||!queue.length)return;if(e.key===" "||e.key==="Enter"){e.preventDefault();flip()}else if(["1","2","3"].includes(e.key))rate(+e.key);else if(e.key==="v"||e.key==="V")speakFace(flipped?"b":"f")});
+$("#auto").onclick=()=>{ton.auto=!ton.auto;saveTon();tonUI();if(ton.auto)autoSay(flipped?"b":"f");else stopTalk()};
+const dlg=$("#panel");
+const closeDlg=()=>{try{dlg.close()}catch(e){dlg.removeAttribute("open")}$("#setBtn").setAttribute("aria-expanded","false")};
+$("#setBtn").onclick=()=>{try{dlg.showModal()}catch(e){dlg.setAttribute("open","")}$("#setBtn").setAttribute("aria-expanded","true")};
+$("#closeDlg").onclick=closeDlg;
+dlg.addEventListener("click",e=>{if(e.target===dlg)closeDlg()});
+dlg.addEventListener("close",()=>$("#setBtn").setAttribute("aria-expanded","false"));
+$("#looks").onclick=e=>{const b=e.target.closest("button");if(!b)return;ton.look=b.dataset.l;saveTon();tonUI()};
+$("#seg").onclick=e=>{const b=e.target.closest("button");if(!b)return;ton.mode=b.dataset.m;saveTon();tonUI()};
+$("#rate").oninput=e=>{ton.rate=+e.target.value;saveTon();tonUI()};
+$("#rate").onchange=()=>speakFace(flipped?"b":"f");
+if(!synth){$("#auto").disabled=true;$("#sNote").textContent="Dieser Browser kann leider nicht vorlesen."}
+tonUI();
+build(false);
+}
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}</script>
+</body>
+</html>
